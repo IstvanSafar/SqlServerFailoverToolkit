@@ -1,0 +1,99 @@
+# ============================================================================
+# Azure Cloud Witness Configuration Example
+# ============================================================================
+# Copy this section to your root config.ini [Quorum] section
+# Replace the values with your actual Azure storage account details
+# ============================================================================
+
+[Quorum]
+# ============================================================================
+# OPTION 3: Cloud Witness (Azure) - ACTIVE CONFIGURATION
+# ============================================================================
+# Azure Cloud Witness - Recommended for production/cloud deployments
+QuorumType=CloudWitness
+CloudWitnessAccountName=your-storage-account
+CloudWitnessKey=YOUR_AZURE_STORAGE_ACCESS_KEY_HERE
+
+# ============================================================================
+# IMPORTANT: Comment out other quorum configurations
+# ============================================================================
+# Only ONE QuorumType should be active at a time!
+# Comment out these lines if switching to Cloud Witness:
+
+# File Share Witness (traditional on-premises)
+# QuorumType=NodeAndFileShareMajority
+# WitnessShare=\\LAB-DC\SQLCLUSTER01-Witness
+
+# Disk Witness (shared storage)
+# QuorumType=NodeAndDiskMajority
+
+# ============================================================================
+# How to Get Your Azure Storage Account Details
+# ============================================================================
+#
+# METHOD 1: Using Setup-AzureCloudWitness.ps1 (Recommended)
+#   .\optional\Setup-AzureCloudWitness.ps1
+#   - Creates Azure storage account automatically
+#   - Retrieves access key
+#   - Copies configuration to clipboard
+#
+# METHOD 2: Azure Portal (Manual)
+#   1. Go to https://portal.azure.com
+#   2. Create Storage Account (or use existing)
+#   3. Go to "Access Keys" → Copy "Key1"
+#   4. Update CloudWitnessAccountName and CloudWitnessKey above
+#
+# METHOD 3: Azure PowerShell
+#   Connect-AzAccount
+#   $keys = Get-AzStorageAccountKey -ResourceGroupName "your-resource-group" -Name "your-storage-account"
+#   $keys[0].Value
+#
+# ============================================================================
+# Setup Steps
+# ============================================================================
+#
+# 1. Create Azure storage account (see methods above)
+# 2. Update this config.ini with your account name and key
+# 3. Run cluster creation or reconfiguration:
+#    - New cluster: .\install\05-CreateCluster.ps1
+#    - Existing cluster: .\optional\ConfigureQuorum.ps1
+# 4. Verify: Get-ClusterQuorum
+#
+# ============================================================================
+# Security Notes
+# ============================================================================
+#
+# - The access key is sensitive - treat it like a password
+# - Storage account can be regenerated if compromised
+# - Consider using Azure Key Vault for production (advanced)
+# - Use LRS (Locally Redundant Storage) for cost savings
+# - GRS (Geo-Redundant Storage) provides cross-region backup but costs more
+#
+# ============================================================================
+# Cost Estimate
+# ============================================================================
+#
+# - Storage account: < $1/month
+# - Quorum blob: < 1 MB
+# - No egress charges (minimal data transfer)
+# - Free tier: 5 GB LRS storage included (12 months)
+#
+# ============================================================================
+# Testing & Verification
+# ============================================================================
+#
+# Test connectivity and configuration:
+#   .\optional\Test-CloudWitness.ps1
+#
+# Verify cluster quorum:
+#   Get-ClusterQuorum
+#   Get-ClusterResource "Cloud Witness"
+#
+# ============================================================================
+# Documentation
+# ============================================================================
+#
+# See: docs\AZURE-CLOUD-WITNESS-GUIDE.md
+# Microsoft Docs: https://learn.microsoft.com/en-us/windows-server/failover-clustering/deploy-cloud-witness
+#
+# ============================================================================
