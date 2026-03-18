@@ -28,12 +28,12 @@ SQL Server FCI requires **TWO types of storage:**
 ```mermaid
 graph TD
     DC["LAB-DC\nDomain Controller + iSCSI Target Server"]
-    C["C:\\ — Operating System"]
+    C["C: - Operating System"]
     AD["Active Directory Domain Services"]
     DNS["DNS Server"]
     iSCSI["iSCSI Target Server"]
-    Data["C:\\iSCSIVirtualDisks\\Data.vhdx\n10 GB"]
-    Log["C:\\iSCSIVirtualDisks\\Log.vhdx\n10 GB"]
+    Data["iSCSIVirtualDisks/Data.vhdx\n10 GB"]
+    Log["iSCSIVirtualDisks/Log.vhdx\n10 GB"]
 
     DC --> C
     DC --> AD
@@ -47,21 +47,27 @@ graph TD
 
 ```mermaid
 graph TD
-    subgraph Nodes ["SQLNODE1 / SQLNODE2 — VMware VMs"]
-        subgraph SCSI0 ["SCSI Controller 0 — VMware Paravirtual"]
-            C["SCSI 0:0 → C:\\ — Operating System\n~80 GB — LOCAL"]
-            T["SCSI 0:1 → T:\\ — TempDB\n~50 GB — LOCAL per-node"]
-        end
-        iSCSI["iSCSI Initiator\niqn.1991-05.com.microsoft:lab-dc-sqlnode"]
+    C["SCSI 0:0 - C:\nOS ~80 GB - LOCAL"]
+    T["SCSI 0:1 - T:\nTempDB ~50 GB - LOCAL per-node"]
+    iSCSI["iSCSI Initiator - SQLNODE1/2\nTarget: lab-dc-sqlnode"]
+    D["LUN 0 - D:\nSQL Data + Backup ~10 GB - SHARED"]
+    L["LUN 1 - L:\nSQL Log ~10 GB - SHARED"]
+    LAB_DC["LAB-DC\niSCSI Target Server"]
+
+    subgraph Node ["SQLNODE1 / SQLNODE2"]
+        C
+        T
+        iSCSI
     end
 
-    subgraph Shared ["Shared Storage via iSCSI — LAB-DC"]
-        D["LUN 0 → D:\\ — SQL Data + Backup\n~10 GB — SHARED"]
-        L["LUN 1 → L:\\ — SQL Log\n~10 GB — SHARED"]
+    subgraph Shared ["Shared Storage via iSCSI"]
+        D
+        L
     end
 
-    iSCSI --> D
-    iSCSI --> L
+    iSCSI --> LAB_DC
+    LAB_DC --> D
+    LAB_DC --> L
 ```
 
 **Key Points:**
@@ -106,15 +112,19 @@ cd f:\\FCI-ConfigBased\install
 
 ```mermaid
 graph TD
-    subgraph Nodes ["SQLPROD01 / SQLPROD02 — VMware VMs"]
-        subgraph SCSI0 ["SCSI Controller 0 — VMware Paravirtual"]
-            C["SCSI 0:0 → C:\\ — Operating System\n~200 GB — LOCAL"]
-            T["SCSI 0:1 → T:\\ — TempDB\n~500 GB SSD — LOCAL per-node"]
-        end
-        subgraph SCSI1 ["SCSI Controller 1 — VMware Paravirtual\nSHARED — Multi-Writer Enabled"]
-            D["SCSI 1:0 → D:\\ — SQL Data + Backup\n~4 TB — SHARED"]
-            L["SCSI 1:1 → L:\\ — SQL Log\n~1 TB — SHARED"]
-        end
+    C["SCSI 0:0 - C:\nOS ~200 GB - LOCAL"]
+    T["SCSI 0:1 - T:\nTempDB ~500 GB SSD - LOCAL per-node"]
+    D["SCSI 1:0 - D:\nSQL Data + Backup ~4 TB - SHARED"]
+    L["SCSI 1:1 - L:\nSQL Log ~1 TB - SHARED"]
+
+    subgraph SCSI0 ["SCSI Controller 0 - Local disks"]
+        C
+        T
+    end
+
+    subgraph SCSI1 ["SCSI Controller 1 - Shared disks - Multi-Writer Enabled"]
+        D
+        L
     end
 ```
 

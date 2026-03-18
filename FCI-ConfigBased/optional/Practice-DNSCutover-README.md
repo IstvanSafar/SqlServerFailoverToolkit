@@ -38,7 +38,7 @@ flowchart LR
     OLDSQL -->|always| Node1
     NEWSQL -->|always| FCI
     PROD -->|"before cutover"| Node1
-    PROD -.->|"after cutover — one command"| FCI
+    PROD -.->|"after cutover - one command"| FCI
 ```
 
 ### Real Production Equivalent

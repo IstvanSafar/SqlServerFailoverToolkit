@@ -96,33 +96,21 @@ This toolkit automates the deployment of a 2-node SQL Server FCI on shared stora
 ### Network Design
 
 ```mermaid
-graph TB
-    Clients["🖥️ Clients (100-200 machines)\nServer=SQLFCI01;Database=..."]
+graph TD
+    Clients["Clients (100-200 machines)\nServer=SQLFCI01;Database=..."]
+    VIP["SQLFCI01\nVirtual IP - client endpoint"]
 
-    subgraph FCI ["SQL Server Failover Cluster"]
-        VIP["SQLFCI01\n(Virtual IP — client endpoint)"]
+    N1_NIC1["SQLNODE01 - NIC1\nClient + iSCSI\nIP + Gateway + DNS"]
+    N1_NIC2["SQLNODE01 - NIC2\nCluster Heartbeat\nno gateway, no DNS"]
+    N2_NIC1["SQLNODE02 - NIC1\nClient + iSCSI\nIP + Gateway + DNS"]
+    N2_NIC2["SQLNODE02 - NIC2\nCluster Heartbeat\nno gateway, no DNS"]
 
-        subgraph N1 ["SQLNODE01"]
-            N1_NIC1["NIC1: Client + iSCSI\n(IP + Gateway + DNS)"]
-            N1_NIC2["NIC2: Cluster Heartbeat\n(IP only — no gateway)"]
-        end
-
-        subgraph N2 ["SQLNODE02"]
-            N2_NIC1["NIC1: Client + iSCSI\n(IP + Gateway + DNS)"]
-            N2_NIC2["NIC2: Cluster Heartbeat\n(IP only — no gateway)"]
-        end
-    end
-
-    subgraph SAN ["Shared Storage (SAN — iSCSI / FC)"]
-        D["D:\\ SQL Data"]
-        L["L:\\ SQL Log"]
-        M["M:\\ SQL Backup"]
-    end
+    SAN["Shared Storage - SAN\nD: SQL Data / L: SQL Log / M: SQL Backup"]
 
     Clients --> VIP
-    VIP --> N1
-    VIP --> N2
-    N1_NIC2 <--> N2_NIC2
+    VIP --> N1_NIC1
+    VIP --> N2_NIC1
+    N1_NIC2 --- N2_NIC2
     N1_NIC1 --> SAN
     N2_NIC1 --> SAN
 ```
@@ -143,16 +131,13 @@ TempDB on a **local disk per node** is a SQL Server best practice — it elimina
 
 ```mermaid
 graph LR
-    subgraph SQLNODE ["SQLNODE01 / SQLNODE02"]
-        NIC1["NIC1 — Ethernet0\nClient traffic + iSCSI\nIP + Gateway + DNS"]
-        NIC2["NIC2 — Ethernet1\nCluster Heartbeat only\nIP only — no gateway, no DNS"]
-    end
-
+    NIC1["NIC1 - Ethernet0\nClient + iSCSI\nIP + Gateway + DNS"]
+    NIC2["NIC2 - Ethernet1\nCluster Heartbeat only\nno gateway, no DNS"]
     ClientNet["Client Network\n+ iSCSI Storage"]
-    HeartbeatNet["Cluster Heartbeat Network\n(node-to-node only)"]
+    HeartNet["Heartbeat Network\nnode-to-node only"]
 
-    NIC1 <--> ClientNet
-    NIC2 <--> HeartbeatNet
+    NIC1 --- ClientNet
+    NIC2 --- HeartNet
 ```
 
 Two network adapters per node are required for cluster validation without warnings:
@@ -697,20 +682,14 @@ The DNS A-record switch is the key technique that allows 100–200 clients to be
 
 ```mermaid
 flowchart TD
-    App["🖥️ Client Application\nServer=OLDSQLFCI;Database=ProductionDB;..."]
-    DNS["🌐 DNS A Record on Domain Controller\nOLDSQLFCI"]
-
-    subgraph Before ["Before Cutover"]
-        OldFCI["Old SQL Server FCI\n(OLD IP)"]
-    end
-
-    subgraph After ["After Cutover — one command"]
-        NewFCI["New SQL Server FCI\n(NEW IP)"]
-    end
+    App["Client Application\nServer=OLDSQLFCI;Database=ProductionDB"]
+    DNS["DNS A Record - Domain Controller\nOLDSQLFCI"]
+    OldFCI["Old SQL Server FCI\nOLD IP - before cutover"]
+    NewFCI["New SQL Server FCI\nNEW IP - after cutover"]
 
     App -->|DNS lookup| DNS
-    DNS -->|"OLDSQLFCI → OLD IP"| OldFCI
-    DNS -.->|"OLDSQLFCI → NEW IP\n.\dc\04-SwitchDNSRecord.ps1"| NewFCI
+    DNS -->|"OLDSQLFCI to OLD IP"| OldFCI
+    DNS -.->|"one command: 04-SwitchDNSRecord.ps1"| NewFCI
 ```
 
 ### Reduce TTL Before Cutover

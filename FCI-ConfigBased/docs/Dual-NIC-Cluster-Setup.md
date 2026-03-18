@@ -10,24 +10,18 @@ Add a dedicated network adapter for Windows Failover Cluster heartbeat traffic t
 ## Architecture
 
 ```mermaid
-graph TB
-    subgraph N1 ["SQLNODE01"]
-        N1C["NIC1 — Ethernet0\nClient Network\n&lt;Node1IP&gt;"]
-        N1H["NIC2 — Ethernet1\nCluster-Heartbeat\n10.10.10.1"]
-    end
+graph TD
+    N1C["SQLNODE01 - NIC1\nEthernet0 - Client Network\nNode1IP from config.ini"]
+    N1H["SQLNODE01 - NIC2\nEthernet1 - Cluster-Heartbeat\n10.10.10.1"]
+    N2C["SQLNODE02 - NIC1\nEthernet0 - Client Network\nNode2IP from config.ini"]
+    N2H["SQLNODE02 - NIC2\nEthernet1 - Cluster-Heartbeat\n10.10.10.2"]
+    ClientNet["Client Network\nRole: ClusterAndClient"]
+    HeartNet["Heartbeat Network\n10.10.10.0/24\nRole: Cluster only"]
 
-    subgraph N2 ["SQLNODE02"]
-        N2C["NIC1 — Ethernet0\nClient Network\n&lt;Node2IP&gt;"]
-        N2H["NIC2 — Ethernet1\nCluster-Heartbeat\n10.10.10.2"]
-    end
-
-    ClientNet["Client Network\n&lt;Node1/2 subnet&gt;\nRole: ClusterAndClient"]
-    HeartNet["Heartbeat Network\n10.10.10.0/24\nRole: Cluster only (private)"]
-
-    N1C <--> ClientNet
-    N2C <--> ClientNet
-    N1H <--> HeartNet
-    N2H <--> HeartNet
+    N1C --- ClientNet
+    N2C --- ClientNet
+    N1H --- HeartNet
+    N2H --- HeartNet
 ```
 
 ## IP Address Plan
